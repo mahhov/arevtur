@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const {spawn} = require('child_process');
@@ -15,8 +16,14 @@ class Script extends CustomOsScript {
 		this.inProgressResponse = '';
 	}
 
-	spawnProcess(pobPath) {
-		let luajit = os.platform() === 'linux' ? 'luajit' : 'luajit.exe';
+	async spawnProcess(pobPath) {
+		// On windows, run on PoB's own LuaJIT (the lua51.dll in the PoB install) so that we can
+		// parse whatever lua PoB ships; see pobLuaHost.cs. The bundled luajit is the fallback and
+		// what linux uses.
+		let hasPobLua = os.platform() === 'win32' &&
+			await fs.promises.access(path.join(pobPath, 'lua51.dll')).then(() => true, () => false);
+		let luajit = hasPobLua ? 'pobLuaHost.exe' :
+			os.platform() === 'linux' ? 'luajit' : 'luajit.exe';
 		return spawn(
 			path.resolve(path.join(__dirname, luajit)),
 			[path.join(__dirname, './pobApi.lua')],
