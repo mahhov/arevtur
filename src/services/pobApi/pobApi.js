@@ -228,14 +228,20 @@ class PobApi extends Emitter {
 			extraMods: this.extraModStrings,
 		})
 			.then(JSON.parse)
-			.then(([minValue, modWeights]) => ({
-				minValue: minValue / 10,
-				modWeights: modWeights.map(modWeight => ({
-					...modWeight,
-					weight: modWeight.weight / 10,
-					meanStatDiff: modWeight.meanStatDiff / 10,
-				})),
-			}));
+			.then(response => {
+				if (!Array.isArray(response))
+					throw new Error(response?.error ?
+						`${response.error}: ${response.details}` : 'PoB is not ready');
+				let [minValue, modWeights] = response;
+				return {
+					minValue: minValue / 10,
+					modWeights: modWeights.map(modWeight => ({
+						...modWeight,
+						weight: modWeight.weight / 10,
+						meanStatDiff: modWeight.meanStatDiff / 10,
+					})),
+				};
+			});
 	}
 
 	async getCraftedMods() {

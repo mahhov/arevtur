@@ -70,16 +70,20 @@ customElements.define(name, class extends XElement {
 		});
 		// todo[high] slow async stuff probably breaks stuff if the user interacts with the UI
 		//  before the query returns.
-		this.$('#smart-build-import-for-type-button').addEventListener('click', async () => {
-			this.setUnifiedQueryParams(await this.buildImport()
-				.then(Macros.Input.addPseudo)
-				.then(Macros.Input.enableAll));
-		});
-		this.$('#build-import-for-type-button').addEventListener('click', async () => {
+		this.$('#smart-build-import-for-type-button').addEventListener('click', async ({currentTarget}) => {
 			try {
-				this.setUnifiedQueryParams(await this.buildImport());
+				this.setUnifiedQueryParams(await this.buildImport(currentTarget)
+					.then(Macros.Input.addPseudo)
+					.then(Macros.Input.enableAll));
 			} catch (e) {
-				// buildImport logs errors, no need to handle it again
+				// buildImport logs and displays errors, no need to handle it again
+			}
+		});
+		this.$('#build-import-for-type-button').addEventListener('click', async ({currentTarget}) => {
+			try {
+				this.setUnifiedQueryParams(await this.buildImport(currentTarget));
+			} catch (e) {
+				// buildImport logs and displays errors, no need to handle it again
 			}
 		});
 
@@ -284,13 +288,25 @@ customElements.define(name, class extends XElement {
 		return this.$$('#query-properties-list x-query-property');
 	}
 
-	async buildImport() {
+	async buildImport(button) {
+		// the button shows progress and failures; otherwise a failed import looks like a dead button
+		button.defaultTitle ||= button.title;
+		button.title = button.defaultTitle;
+		button.classList.remove('invalid');
+		button.classList.add('busy');
 		try {
 			let {minValue, modWeights} = await pobApi.getModWeights(this.type, !this.uncorrupted);
+			// importing nothing would just wipe the current weights
+			if (!modWeights.length)
+				throw new Error('PoB found no mods that improve this build');
 			return await UnifiedQueryParams.fromModWeights(this.unifiedQueryParams, minValue, modWeights);
 		} catch (e) {
 			console.warn('PoB import', e);
+			button.classList.add('invalid');
+			button.title = `PoB import failed for type '${this.type}'. ${e?.message || e || ''}`;
 			return Promise.reject();
+		} finally {
+			button.classList.remove('busy');
 		}
 	}
 
