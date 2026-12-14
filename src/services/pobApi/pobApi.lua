@@ -21,6 +21,19 @@ debugRespond('dkjson loaded')
 
 -- infra
 
+-- PoB changed how classes are constructed (PoB1 #9861, PoB2 #2414):
+--   old: new('Item', raw)
+--   new: new('Item'):Item(raw); passing extra args to new() is now an error
+-- The old new() is variadic, the new one isn't, so that tells them apart.
+local newTakesConstructorArgs = debug.getinfo(new, 'u').isvararg
+local function construct(className, ...)
+    if newTakesConstructorArgs then
+        return new(className, ...)
+    end
+    local object = new(className)
+    return object[className](object, ...)
+end
+
 local function readFile(path)
     local fileHandle = io.open(path, 'r')
     if not fileHandle then
@@ -94,7 +107,7 @@ local sampleItemAmulet = [[
 -- todo[medium] support ignore eva or arm in eff health
 local function loadExtraMods(mods)
     local itemText = sampleItemAmulet .. '\n' .. emplaceNewLines(mods)
-    local item = new('Item', itemText)
+    local item = construct('Item', itemText)
     item.type = 'extraSlot'
 
     local extraSlot = build.itemsTab.slots['extraSlot']
@@ -149,7 +162,7 @@ local function typeToSlotName(type)
 end
 
 local function evalEquippingItem(itemText, copyRunesAndAnoint)
-    local item = new('Item', emplaceNewLines(itemText))
+    local item = construct('Item', emplaceNewLines(itemText))
     if not item.base then
         return nil, 'Item missing base type'
     end
@@ -237,7 +250,7 @@ while true do
         loadBuildFromXML(readFile(args.path))
         build.itemsTab:UpdateSockets()
         -- copied from `ItemsTab addSlot`
-        local slot = new('ItemSlotControl', nil, 0, 0, build.itemsTab, 'extraSlot')
+        local slot = construct('ItemSlotControl', nil, 0, 0, build.itemsTab, 'extraSlot')
         build.itemsTab.slots[slot.slotName] = slot
         table.insert(build.itemsTab.orderedSlots, slot)
         build.itemsTab.slotOrder[slot.slotName] = #build.itemsTab.orderedSlots
@@ -318,7 +331,11 @@ while true do
             tradeQueryGenerator:RequestQuery(slot, { slotTbl = {} },
                     tradeQuery.statSortSelectionList, function(context, query, errMsg)
                         debugRespond('RequestQuery: ' .. (errMsg == nil and 'no error' or errMsg))
-                        local minValue = dkjson.decode(query).query.stats[1].value.min
+                        if type(query) == 'string' then
+                            query = dkjson.decode(query)
+                        end
+                        query = query.query or query
+                        local minValue = query.stats[1].value.min
                         returnRespond(dkjson.encode({ minValue, tradeQueryGenerator.modWeights }))
                     end)
 
@@ -357,7 +374,7 @@ while true do
         end
 
     elseif args.cmd == 'getCraftedMods' then
-        local response = dkjson.encode(data.masterMods)
+        local response = dkjson.encode(data.masterMods or {})
         debugRespond('craft mods length: ' .. #response)
         returnRespond(response)
 
