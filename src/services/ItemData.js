@@ -38,14 +38,14 @@ class ItemData {
 		this.mirrored = tradeApiItemData.item.duplicated;
 		this.split = tradeApiItemData.item.split;
 		this.influences = Object.keys(tradeApiItemData.item.influences || {});
-		this.runeMods = tradeApiItemData.item.runeMods || [];
-		this.enchantMods = tradeApiItemData.item.enchantMods || [];
-		this.implicitMods = tradeApiItemData.item.implicitMods || [];
-		this.fracturedMods = tradeApiItemData.item.fracturedMods || [];
-		this.explicitMods = tradeApiItemData.item.explicitMods?.map(m => m.description || '') || [];
-		this.desecratedMods = tradeApiItemData.item.desecratedMods || [];
-		this.craftedMods = tradeApiItemData.item.craftedMods || [];
-		this.pseudoMods = tradeApiItemData.item.pseudoMods || [];
+		this.runeMods = ItemData.modTexts(tradeApiItemData.item.runeMods);
+		this.enchantMods = ItemData.modTexts(tradeApiItemData.item.enchantMods);
+		this.implicitMods = ItemData.modTexts(tradeApiItemData.item.implicitMods);
+		this.fracturedMods = ItemData.modTexts(tradeApiItemData.item.fracturedMods);
+		this.explicitMods = ItemData.modTexts(tradeApiItemData.item.explicitMods);
+		this.desecratedMods = ItemData.modTexts(tradeApiItemData.item.desecratedMods);
+		this.craftedMods = ItemData.modTexts(tradeApiItemData.item.craftedMods);
+		this.pseudoMods = ItemData.modTexts(tradeApiItemData.item.pseudoMods);
 		this.accountText = [tradeApiItemData.listing.account.name, tradeApiItemData.listing.account.lastCharacterName]
 			.filter(v => v)
 			.join(' > ');
@@ -133,6 +133,12 @@ class ItemData {
 		this.pricePromise.then(resolved => this.pricePromise.resolved = resolved);
 
 		this.displayLines = this.constructDisplayLines;
+	}
+
+	// The trade api has been moving mod lists from strings to `{description, ...}` objects, one
+	// list at a time (explicit mods, then pseudo mods); accept either for all of them.
+	static modTexts(mods) {
+		return (mods || []).map(mod => typeof mod === 'string' ? mod : mod?.description || '');
 	}
 
 	static typeFromItemText(text) {

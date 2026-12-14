@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const {spawn} = require('child_process');
@@ -15,8 +16,14 @@ class Script extends CustomOsScript {
 		this.inProgressResponse = '';
 	}
 
-	spawnProcess(pobPath) {
-		let luajit = os.platform() === 'linux' ? 'luajit' : 'luajit.exe';
+	async spawnProcess(pobPath) {
+		// On windows, run on PoB's own LuaJIT (the lua51.dll in the PoB install) so that we can
+		// parse whatever lua PoB ships; see pobLuaHost.cs. The bundled luajit is the fallback and
+		// what linux uses.
+		let hasPobLua = os.platform() === 'win32' &&
+			await fs.promises.access(path.join(pobPath, 'lua51.dll')).then(() => true, () => false);
+		let luajit = hasPobLua ? 'pobLuaHost.exe' :
+			os.platform() === 'linux' ? 'luajit' : 'luajit.exe';
 		return spawn(
 			path.resolve(path.join(__dirname, luajit)),
 			[path.join(__dirname, './pobApi.lua')],
@@ -221,14 +228,20 @@ class PobApi extends Emitter {
 			extraMods: this.extraModStrings,
 		})
 			.then(JSON.parse)
-			.then(([minValue, modWeights]) => ({
-				minValue: minValue / 10,
-				modWeights: modWeights.map(modWeight => ({
-					...modWeight,
-					weight: modWeight.weight / 10,
-					meanStatDiff: modWeight.meanStatDiff / 10,
-				})),
-			}));
+			.then(response => {
+				if (!Array.isArray(response))
+					throw new Error(response?.error ?
+						`${response.error}: ${response.details}` : 'PoB is not ready');
+				let [minValue, modWeights] = response;
+				return {
+					minValue: minValue / 10,
+					modWeights: modWeights.map(modWeight => ({
+						...modWeight,
+						weight: modWeight.weight / 10,
+						meanStatDiff: modWeight.meanStatDiff / 10,
+					})),
+				};
+			});
 	}
 
 	async getCraftedMods() {
