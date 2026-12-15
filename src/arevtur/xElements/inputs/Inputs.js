@@ -37,7 +37,10 @@ customElements.define(name, class Inputs extends XElement {
 		this.$('#version-input').autocompletes = ['PoE 1', 'PoE 2'];
 		this.$('#version-input').addEventListener('change', () => this.store());
 		this.$('#league-input').addEventListener('change', () => this.store());
-		this.$('#session-id-input').addEventListener('change', () => this.store());
+		this.$('#session-id-input').addEventListener('change', () => {
+			this.setSessionIdRejected('');
+			this.store();
+		});
 
 		this.$('#bug-report-button').addEventListener('click', async () =>
 			(await BugReport.fromCurrentState()).toDownload());
@@ -131,10 +134,11 @@ customElements.define(name, class Inputs extends XElement {
 			this.emit('progress', arg));
 		this.tradeQueryQueue.addListener('error', error => {
 			console.error('TradeQuery error', error);
-			if (error?.message?.includes('Logging in')) {
-				this.$('#session-id-input').value = '';
-				this.store();
-			}
+			// The trade site treated the search as not logged in. Say so on the input instead of
+			// clearing it: a silently emptied input doesn't tell the user what was wrong with the
+			// id they entered.
+			if (error?.message?.includes('Logging in'))
+				this.setSessionIdRejected(error.message);
 		});
 
 		document.addEventListener('keydown', e => {
@@ -289,7 +293,17 @@ customElements.define(name, class Inputs extends XElement {
 		localStorage.setItem('shared-weight-entries', JSON.stringify(this.sharedWeightEntries));
 	}
 
+	setSessionIdRejected(message) {
+		let input = this.$('#session-id-input');
+		input.defaultTitle ||= input.title;
+		input.classList.toggle('invalid', !!message);
+		input.title = message ?
+			`The trade site did not accept this session id as logged in. It said:\n${message}\n\n${input.defaultTitle}` :
+			input.defaultTitle;
+	}
+
 	async onSubmit(all) {
+		this.setSessionIdRejected('');
 		if (all) {
 			googleAnalyticsForRenderer.emit('SearchAll');
 			for (let i in this.inputSets)
