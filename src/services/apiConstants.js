@@ -342,18 +342,29 @@ class ApiConstants {
 
 	// items
 
-	get items() {
-		return this.cachedRequest('items', ApiConstants.initItems);
+	get itemEntries() {
+		return this.cachedRequest('itemEntries', ApiConstants.initItemEntries);
 	}
 
-	static async initItems(version2) {
+	static async initItemEntries(version2) {
 		let response = await ApiConstants.get('items', version2);
-		let items = JSON.parse(response.string).result
+		return JSON.parse(response.string).result
 			.flatMap(({entries}) => entries)
-			.map(({name, text, type}) => name || text || type);
-		items.unshift('');
-		return items;
-		/* ['Pledge of Hands', ...] */
+			.map(({name, text, type}) => ({text: name || text || type, unique: !!name}));
+		/* [{text: 'Pledge of Hands', unique: true}, {text: 'Judgement Staff', unique: false}, ...] */
+	}
+
+	get items() {
+		return this.itemEntries.then(itemEntries => ['', ...itemEntries.map(({text}) => text)]);
+		/* ['', 'Pledge of Hands', ...] */
+	}
+
+	// The trade site takes the name of a unique item as `name`, and only a base type as `type`.
+	// A few uniques are named like a base type; those keep going as `type`.
+	async isUniqueName(name) {
+		let itemEntries = await this.itemEntries;
+		return itemEntries.some(entry => entry.unique && entry.text === name) &&
+			!itemEntries.some(entry => !entry.unique && entry.text === name);
 	}
 
 	async nameToItem(name) {
