@@ -1,7 +1,7 @@
-const nodeFetch = require('node-fetch');
 const {XPromise} = require('js-desktop-base');
 const TradeQueryRateLimiter = require('./TradeQueryRateLimiter');
 const apiConstants = require('../apiConstants');
+const tradeSite = require('../tradeSite/tradeSiteForRenderer');
 
 class TradeQueryItemSearcher {
 	#active = false;
@@ -45,10 +45,8 @@ class TradeQueryItemSearcher {
 		let endpoint = queueObj.version2 ?
 			`${apiConstants.api}/api/trade2/search/poe2/${queueObj.league}` :
 			`${apiConstants.api}/api/trade/search/${queueObj.league}`;
-		let headers = apiConstants.createRequestHeader(queueObj.sessionId);
 		let body = JSON.stringify(queueObj.apiQuery);
-		let options = {method: 'post', body, headers};
-		return nodeFetch(endpoint, options);
+		return tradeSite.fetch(queueObj.sessionId, endpoint, {method: 'post', body});
 	}
 }
 

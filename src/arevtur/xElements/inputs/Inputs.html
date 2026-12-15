@@ -57,8 +57,10 @@
 <div>
 	<x-autocomplete-input id="version-input" placeholder="PoE 1" size="2"></x-autocomplete-input>
 	<x-autocomplete-input id="league-input" placeholder="league" size="8"></x-autocomplete-input>
-	<input id="session-id-input" required pattern=".{32}" placeholder="session id"
-		   title="32 char long ID from pathofexile.com/trade > F12 > Application > Cookies > POESESSID">
+	<input id="session-id-input" pattern=".{32}" placeholder="session id"
+		   title="32 char long ID from pathofexile.com/trade > F12 > Application > Cookies > POESESSID.&#10;Leave empty to use Log in instead.">
+	<button id="trade-site-log-in-button"
+			title="Log in to the trade site in a window of this app. Searches then use that log in instead of a session id; a session id entered here is removed.">Log in</button>
 </div>
 
 <span class="right">
