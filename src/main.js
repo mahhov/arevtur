@@ -4,6 +4,7 @@ const {TrayHelper} = require('js-desktop-base');
 const appData = require('./services/appData');
 const googleAnalyticsForMain = require('./services/googleAnalytics/googleAnalyticsForMain');
 require('./services/logWatcher');
+require('./services/tradeSite/tradeSiteForMain');
 const {iconPath} = require('./util/util');
 
 googleAnalyticsForMain.emitStartup();

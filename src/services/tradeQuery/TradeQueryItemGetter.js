@@ -1,8 +1,8 @@
-const nodeFetch = require('node-fetch');
 const {XPromise} = require('js-desktop-base');
 const {unique} = require('../../util/util');
 const TradeQueryRateLimiter = require('./TradeQueryRateLimiter');
 const apiConstants = require('../apiConstants');
+const tradeSite = require('../tradeSite/tradeSiteForRenderer');
 const querystring = require('querystring');
 
 class TradeQueryItemGetter {
@@ -88,9 +88,7 @@ class TradeQueryItemGetter {
 			],
 		};
 		endpoint += `?${querystring.stringify(params)}`;
-		let headers = apiConstants.createRequestHeader(queueObj.sessionId);
-		let options = {method: 'get', headers};
-		return nodeFetch(endpoint, options);
+		return tradeSite.fetch(queueObj.sessionId, endpoint, {method: 'get'});
 	}
 }
 

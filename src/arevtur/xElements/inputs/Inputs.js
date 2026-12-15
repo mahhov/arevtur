@@ -10,6 +10,7 @@ const {minIndex, unique, escapeRegex} = require('../../../util/util');
 const appData = require('../../../services/appData');
 const BugReport = require('../../../services/BugReport');
 const TradeQueryQueue = require('../../../services/tradeQuery/TradeQueryQueue');
+const tradeSite = require('../../../services/tradeSite/tradeSiteForRenderer');
 const googleAnalyticsForRenderer = require('../../../services/googleAnalytics/googleAnalyticsForRenderer');
 
 let timestamp = () => {
@@ -37,7 +38,19 @@ customElements.define(name, class Inputs extends XElement {
 		this.$('#version-input').autocompletes = ['PoE 1', 'PoE 2'];
 		this.$('#version-input').addEventListener('change', () => this.store());
 		this.$('#league-input').addEventListener('change', () => this.store());
-		this.$('#session-id-input').addEventListener('change', () => this.store());
+		this.$('#session-id-input').addEventListener('change', () => {
+			this.setSessionIdRejected('');
+			this.store();
+		});
+		this.$('#trade-site-log-in-button').addEventListener('click', () => {
+			// a session id would be used instead of this log in
+			this.$('#session-id-input').value = '';
+			this.setSessionIdRejected('');
+			configForRenderer.config = {sessionId: '', tradeSiteLogIn: true};
+			tradeSite.logIn(this.isVersion2);
+		});
+		tradeSite.addListener('logged-in', loggedIn =>
+			this.$('#trade-site-log-in-button').classList.toggle('valid', loggedIn));
 
 		this.$('#bug-report-button').addEventListener('click', async () =>
 			(await BugReport.fromCurrentState()).toDownload());
@@ -131,10 +144,11 @@ customElements.define(name, class Inputs extends XElement {
 			this.emit('progress', arg));
 		this.tradeQueryQueue.addListener('error', error => {
 			console.error('TradeQuery error', error);
-			if (error?.message?.includes('Logging in')) {
-				this.$('#session-id-input').value = '';
-				this.store();
-			}
+			// The trade site treated the search as not logged in. Say so on the input instead of
+			// clearing it: a silently emptied input doesn't tell the user what was wrong with the
+			// id they entered.
+			if (error?.logIn || error?.message?.includes('Logging in'))
+				this.setSessionIdRejected(error.message);
 		});
 
 		document.addEventListener('keydown', e => {
@@ -289,7 +303,25 @@ customElements.define(name, class Inputs extends XElement {
 		localStorage.setItem('shared-weight-entries', JSON.stringify(this.sharedWeightEntries));
 	}
 
+	// marks whichever was used for the search, the session id or the log in
+	setSessionIdRejected(message) {
+		let sessionIdInput = this.$('#session-id-input');
+		let logInButton = this.$('#trade-site-log-in-button');
+		let used = sessionIdInput.value ? sessionIdInput : logInButton;
+		[sessionIdInput, logInButton].forEach(el => {
+			el.defaultTitle ||= el.title;
+			let rejected = !!message && el === used;
+			el.classList.toggle('invalid', rejected);
+			el.title = rejected ?
+				`The trade site did not accept this ${el === sessionIdInput ? 'session id' : 'search'} as logged in. It said:\n${message}\n\n${el.defaultTitle}` :
+				el.defaultTitle;
+		});
+		if (message)
+			logInButton.classList.remove('valid');
+	}
+
 	async onSubmit(all) {
+		this.setSessionIdRejected('');
 		if (all) {
 			googleAnalyticsForRenderer.emit('SearchAll');
 			for (let i in this.inputSets)

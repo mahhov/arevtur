@@ -157,6 +157,17 @@ In the `Arevtur` app, paste the value in the `Session ID` input at the top.
 
 ![session-id.png](./screenshots/session-id.png)
 
+#### Logging in from the app instead
+
+If the trade site doesn't accept the copied session ID, or you'd rather not copy it, leave the
+`Session ID` input empty and click `Log in` next to it.
+A window of the app opens the trade site; log in there as you would in your browser, then close
+the window.
+Searches then use that login, and so do the `Direct whisper` and `Travel hideout` buttons of a
+result. The `Log in` button turns green once the trade site treats the searches as logged in.
+The login is kept in the app's own browser storage on your computer; to end it, log out on the
+trade site in that same window.
+
 #### What is the purpose of session ID, and is it safe to copy
 
 The session ID allows GGG to identify users.

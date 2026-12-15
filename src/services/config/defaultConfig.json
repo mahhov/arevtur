@@ -98,5 +98,6 @@
     }
   },
   "userId": "",
-  "sessionId": ""
+  "sessionId": "",
+  "tradeSiteLogIn": false
 }
