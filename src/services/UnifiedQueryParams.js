@@ -337,10 +337,13 @@ class UnifiedQueryParams {
 
 		let sort = weightFilters.length ? apiConstants.sort.value : apiConstants.sort.price;
 
+		let nameIsUnique = !!overridden.name && await apiConstants.isUniqueName(overridden.name);
+
 		return {
 			query: {
 				status: {option: overridden.offline},
-				type: overridden.name || undefined,
+				name: nameIsUnique ? overridden.name : undefined,
+				type: nameIsUnique ? undefined : overridden.name || undefined,
 				stats: [
 					{
 						type: 'weight',
