@@ -5,6 +5,7 @@ const Stream = require('../../util/Stream');
 const ItemData = require('../ItemData');
 const TradeQuerySearcher = require('./TradeQuerySearcher');
 const TradeQueryItemGetter = require('./TradeQueryItemGetter');
+const tradeSite = require('../tradeSite/tradeSiteForRenderer');
 
 class TradeQuery {
 	constructor(unifiedQueryParams, version2, league, sessionId, affixValueShift = 0, priceShifts = {}) {
@@ -198,14 +199,26 @@ class TradeQuery {
 		};
 	}
 
-	static directWhisper(version2, sessionId, token) {
+	// What the trade site's 'Direct Whisper' and 'Travel to Hideout' buttons send. It goes out with
+	// the same log in as the search that returned the token.
+	// Resolves to the trade site's answer: {success: true}, {continue} when it wants the request
+	// sent again with that value (a listing in demand), or {error: {message}}.
+	static async directWhisper(version2, sessionId, token, continueToken = undefined) {
 		let endpoint = version2 ?
 			`${apiConstants.api}/api/trade2/whisper` :
 			`${apiConstants.api}/api/trade/whisper`;
-		let headers = apiConstants.createRequestHeader(sessionId);
-		return httpRequest.post(endpoint, {token}, headers)
-			.then(() => true)
-			.catch(e => console.error('Failed to direct whisper:', e));
+		let answer;
+		try {
+			let response = await tradeSite.fetch(sessionId, endpoint,
+				{method: 'post', body: JSON.stringify({token, continue: continueToken})});
+			answer = await response.json();
+		} catch (e) {
+			answer = {error: {message: e.message}};
+		}
+		if (answer?.success || answer?.continue)
+			return answer;
+		console.error('Failed to direct whisper:', answer);
+		return {error: {message: answer?.error?.message || 'The trade site did not confirm the request.'}};
 	}
 }
 

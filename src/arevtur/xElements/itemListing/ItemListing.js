@@ -99,13 +99,22 @@ customElements.define(name, class extends XElement {
 			await this.directWhisper(buttonEl, tokenGetter());
 	}
 
+	// true if the trade site took the request, also when it first wants a second click
 	async directWhisper(buttonEl, token) {
 		if (this.itemData_.whisperText)
 			navigator.clipboard.writeText(this.itemData_.whisperText);
-		let success = await TradeQuery.directWhisper(configData.config.version2, configData.config.sessionId, token);
-		this.setButtonColor(buttonEl, success ? 'busy' : 'invalid');
-		this.setButtonColor(this.$('#refresh-button'), success ? '' : 'valid');
-		return success;
+		this.continueTokens ||= {};
+		let answer = await TradeQuery.directWhisper(configData.config.version2, configData.config.sessionId, token, this.continueTokens[token]);
+		delete this.continueTokens[token];
+		if (answer.continue) {
+			this.continueTokens[token] = answer.continue;
+			this.setButtonColor(buttonEl, 'valid', 'The trade site asks for a second click to confirm, as it does for a listing in demand. Click again to go ahead.');
+			return true;
+		}
+		this.setButtonColor(buttonEl, answer.success ? 'busy' : 'invalid',
+			answer.success ? '' : `The trade site did not do this. It said:\n${answer.error.message}`);
+		this.setButtonColor(this.$('#refresh-button'), answer.success ? '' : 'valid');
+		return !!answer.success;
 	}
 
 	async refresh() {
@@ -120,9 +129,10 @@ customElements.define(name, class extends XElement {
 		this.setButtonColor(this.$('#refresh-button'), 'busy');
 	}
 
-	setButtonColor(button, color) {
+	setButtonColor(button, color, tooltip = '') {
 		button.classList.remove('busy', 'valid', 'invalid');
 		if (color)
 			button.classList.add(color);
+		button.title = tooltip;
 	}
 });
