@@ -43,10 +43,12 @@ class GoogleAnalyticsForMain {
 	}
 
 	emitStartup() {
+		// the session id is a login credential, it doesn't belong in analytics
+		let {sessionId, ...config} = configData.config;
 		this.emit('startup', {
 			os: os.platform(),
 			version: app.getVersion(),
-			config: configData.config,
+			config,
 		});
 	}
 }
